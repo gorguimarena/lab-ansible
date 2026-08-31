@@ -1,0 +1,110 @@
+---
+- name: Installation de Docker et déploiement de l'application Node.js
+  hosts: web
+  become: yes
+  vars:
+    container_name: "labo-backend"
+    container_image: "devnokagedev/labo-backend:latest"
+    host_port: "3000"
+    container_port: "3000"
+
+  tasks:
+    - name: Mettre à jour le cache apt
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Installer les dépendances requises pour Docker et Ansible
+      apt:
+        name:
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - software-properties-common
+          - python3-docker
+        state: present
+
+    - name: Ajouter la clé GPG officielle de Docker
+      apt_key:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        state: present
+
+    - name: Ajouter le dépôt Docker
+      apt_repository:
+        repo: "deb [arch=amd64] https://download.docker.com/linux/ubuntu {{ ansible_distribution_release }} stable"
+        state: present
+
+    - name: Installer Docker CE et Docker Compose Plugin
+      apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-compose-plugin
+        state: present
+        update_cache: yes
+
+    - name: S'assurer que le service Docker est démarré et activé
+      systemd:
+        name: docker
+        state: started
+        enabled: yes
+
+    # - name: Nettoyer l'ancien conteneur standalone (pour libérer le port 3000)
+    #   command: docker rm -f labo-backend
+    #   ignore_errors: yes
+
+    - name: Créer le répertoire de l'application
+      file:
+        path: /opt/labo-backend
+        state: directory
+        mode: '0755'
+
+    - name: Créer le fichier .env
+      copy:
+        dest: /opt/labo-backend/.env
+        content: |
+          DATABASE_URL=postgres://labo_user:labo_password@postgres:5432/labo_221
+
+    - name: Créer le fichier docker-compose.yml
+      copy:
+        dest: /opt/labo-backend/docker-compose.yml
+        content: |
+          services:
+            backend:
+              image: devnokagedev/labo-backend:latest
+              container_name: backend
+              ports:
+                - '3000:3000'
+              env_file:
+                - .env
+              networks:
+                - labo-network
+              depends_on:
+                - postgres
+          
+            postgres:
+              image: postgres:17
+              container_name: db
+              environment:
+                POSTGRES_DB: labo_221
+                POSTGRES_USER: labo_user
+                POSTGRES_PASSWORD: labo_password
+              ports:
+                - '5434:5432'
+              volumes:
+                - labo_data:/var/lib/postgresql/data
+              networks:
+                - labo-network
+          
+          volumes:
+            labo_data:
+          
+          networks:
+            labo-network:
+              driver: bridge
+
+    - name: Lancer l'application avec Docker Compose
+      command: docker compose up -d
+      args:
+        chdir: /opt/labo-backend

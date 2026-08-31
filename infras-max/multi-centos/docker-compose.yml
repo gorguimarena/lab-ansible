@@ -1,0 +1,48 @@
+services:
+  centos-node1:
+    build: .
+    container_name: centos-node1
+    ports:
+      - "2221:22"
+
+  centos-node2:
+    build: .
+    container_name: centos-node2
+    ports:
+      - "2222:22"
+
+  centos-node3:
+    build: .
+    container_name: centos-node3
+    ports:
+      - "2223:22"
+
+  centos-node4:
+    build: .
+    container_name: centos-node4
+    ports:
+      - "2224:22"
+
+  centos-node5:
+    build: .
+    container_name: centos-node5
+    ports:
+      - "2225:22"
+
+  centos-node6:
+    build: .
+    container_name: centos-node6
+    ports:
+      - "2226:22"
+
+  centos-node7:
+    build: .
+    container_name: centos-node7
+    ports:
+      - "2227:22"
+
+  centos-node8:
+    build: .
+    container_name: centos-node8
+    ports:
+      - "2228:22"
